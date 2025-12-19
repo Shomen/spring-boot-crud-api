@@ -1,5 +1,6 @@
 package com.example.crudapi.product;
 
+import com.example.crudapi.exception.GlobalExceptionHandler;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -36,7 +37,9 @@ public class ProductControllerTest {
     
     @BeforeEach
     void setUp() {
-        mockMvc = MockMvcBuilders.standaloneSetup(productController).build();
+        mockMvc = MockMvcBuilders.standaloneSetup(productController)
+                .setControllerAdvice(new GlobalExceptionHandler())
+                .build();
         objectMapper = new ObjectMapper();
     }
     
@@ -125,5 +128,21 @@ public class ProductControllerTest {
                 .andExpect(status().isNoContent());
         
         verify(productService).deleteProduct(productId);
+    }
+
+    @Test
+    void testGetProductById_NotFound() throws Exception {
+        // Arrange
+        Long productId = 999L;
+        
+        when(productService.getProductById(productId))
+            .thenThrow(new ProductNotFoundException(productId));
+        
+        // Act & Assert
+        mockMvc.perform(get("/api/products/{id}", productId))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.status").value(404))
+                .andExpect(jsonPath("$.message").value("Product not found with id: 999"))
+                .andExpect(jsonPath("$.timestamp").exists());
     }
 }
