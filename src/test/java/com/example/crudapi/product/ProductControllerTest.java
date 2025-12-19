@@ -21,6 +21,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+import com.example.crudapi.product.dto.ProductRequestDTO;
+import com.example.crudapi.product.dto.ProductResponseDTO;
 
 @ExtendWith(MockitoExtension.class)
 public class ProductControllerTest {
@@ -45,18 +47,17 @@ public class ProductControllerTest {
     
     @Test
     void testCreateProduct() throws Exception {
-        // Arrange: Create a product and mock repository behavior
-        Product product = new Product("Laptop", "High performance laptop", 999.99, "laptop.jpg", "Electronics");
+        // Arrange
+        ProductRequestDTO productDTO = new ProductRequestDTO("Laptop", "High performance laptop", 999.99, "laptop.jpg", "Electronics");
         Product savedProduct = new Product("Laptop", "High performance laptop", 999.99, "laptop.jpg", "Electronics");
         savedProduct.setId(1L);
         
-        // Mock: When repository.save() is called, return savedProduct
         when(productService.createProduct(any(Product.class))).thenReturn(savedProduct);
         
-        // Act & Assert: Perform POST request and verify response
+        // Act & Assert
         mockMvc.perform(post("/api/products")
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(product)))
+                .content(objectMapper.writeValueAsString(productDTO)))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.id").value(1L))
                 .andExpect(jsonPath("$.name").value("Laptop"))
@@ -104,15 +105,21 @@ public class ProductControllerTest {
     void testUpdateProduct() throws Exception {
         // Arrange
         Long productId = 1L;
+        ProductRequestDTO productDTO = new ProductRequestDTO("Gaming Laptop", "High performance gaming laptop", 1299.99, "gaming-laptop.jpg", "Electronics");
+        
+        Product existingProduct = new Product("Laptop", "High performance laptop", 999.99, "laptop.jpg", "Electronics");
+        existingProduct.setId(productId);
+        
         Product updatedProduct = new Product("Gaming Laptop", "High performance gaming laptop", 1299.99, "gaming-laptop.jpg", "Electronics");
         updatedProduct.setId(productId);
         
+        when(productService.getProductById(productId)).thenReturn(existingProduct);
         when(productService.updateProduct(any(Long.class), any(Product.class))).thenReturn(updatedProduct);
         
         // Act & Assert
         mockMvc.perform(put("/api/products/{id}", productId)
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(updatedProduct)))
+                .content(objectMapper.writeValueAsString(productDTO)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.name").value("Gaming Laptop"))
                 .andExpect(jsonPath("$.price").value(1299.99));
@@ -148,13 +155,13 @@ public class ProductControllerTest {
 
     @Test
     void testCreateProduct_ValidationError() throws Exception {
-        // Arrange: Create product with invalid data (missing name)
-        Product invalidProduct = new Product(null, "Description", 999.99, "image.jpg", "Electronics");
+        // Arrange: Create DTO with invalid data (missing name)
+        ProductRequestDTO invalidDTO = new ProductRequestDTO(null, "Description", 999.99, "image.jpg", "Electronics");
         
         // Act & Assert
         mockMvc.perform(post("/api/products")
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(invalidProduct)))
+                .content(objectMapper.writeValueAsString(invalidDTO)))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.status").value(400))
                 .andExpect(jsonPath("$.message").value("Validation failed"))
