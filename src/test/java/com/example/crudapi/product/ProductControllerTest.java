@@ -145,4 +145,32 @@ public class ProductControllerTest {
                 .andExpect(jsonPath("$.message").value("Product not found with id: 999"))
                 .andExpect(jsonPath("$.timestamp").exists());
     }
+
+    @Test
+    void testCreateProduct_ValidationError() throws Exception {
+        // Arrange: Create product with invalid data (missing name)
+        Product invalidProduct = new Product(null, "Description", 999.99, "image.jpg", "Electronics");
+        
+        // Act & Assert
+        mockMvc.perform(post("/api/products")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(invalidProduct)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.message").value("Validation failed"))
+                .andExpect(jsonPath("$.errors.name").exists());
+    }
+
+    @Test
+    void testCreateProduct_InvalidPrice() throws Exception {
+        // Arrange: Create product with negative price
+        Product invalidProduct = new Product("Laptop", "Description", -100.0, "image.jpg", "Electronics");
+        
+        // Act & Assert
+        mockMvc.perform(post("/api/products")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(invalidProduct)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.price").exists());
+    }
 }
